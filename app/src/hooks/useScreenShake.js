@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { SHAKE_DURATION_MS, SHAKE_INTENSITY } from '../config'
+import { SHAKE_DURATION_MS } from '../config'
 
 export function useScreenShake() {
   const elementRef = useRef(null)
   const frameRef = useRef(null)
 
-  const shake = useCallback(() => {
+  const shake = useCallback((intensity) => {
+    if (intensity <= 0) return
+
     cancelAnimationFrame(frameRef.current)
     const start = performance.now()
 
@@ -19,7 +21,7 @@ export function useScreenShake() {
         return
       }
 
-      const power = (1 - elapsed / SHAKE_DURATION_MS) * SHAKE_INTENSITY
+      const power = (1 - elapsed / SHAKE_DURATION_MS) * intensity
       const x = (Math.random() * 2 - 1) * power
       const y = (Math.random() * 2 - 1) * power
       if (element) element.style.transform = `translate(${x}px, ${y}px)`

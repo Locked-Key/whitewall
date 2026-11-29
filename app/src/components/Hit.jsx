@@ -1,18 +1,19 @@
 import { memo } from 'react'
 import Impact from './Impact'
-import { BULLET_FADE_MS, BULLET_HOLD_MS } from '../config'
 
-function Hit({ id, char, x, y, onDone }) {
+function Hit({ id, char, x, y, angle, fontFamily, holdMs, fadeMs, onDone }) {
   return (
     <>
-      <Impact x={x} y={y} />
+      <Impact x={x} y={y} holdMs={holdMs} fadeMs={fadeMs} />
       <span
         className="hit"
         style={{
           left: x,
           top: y,
-          '--hold': `${BULLET_HOLD_MS}ms`,
-          '--fade': `${BULLET_FADE_MS}ms`,
+          fontFamily,
+          transform: `translate(-50%, -50%) rotate(${angle}deg)`,
+          '--hold': `${holdMs}ms`,
+          '--fade': `${fadeMs}ms`,
         }}
         onAnimationEnd={() => onDone(id)}
       >

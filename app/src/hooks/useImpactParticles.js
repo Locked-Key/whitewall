@@ -1,11 +1,9 @@
 import { useEffect, useRef } from 'react'
 import {
-  DEBRIS_COUNT,
   DEBRIS_GRAVITY,
   DEBRIS_LIFE_MS,
   DEBRIS_MAX_SPEED,
   DEBRIS_MIN_SPEED,
-  FLAME_COUNT,
   FLAME_LIFE_MS,
   FLAME_MAX_RADIUS,
   FLAME_MAX_SPEED,
@@ -117,11 +115,11 @@ export function useImpactParticles() {
       particlesRef.current.length > 0 ? requestAnimationFrame(tick) : null
   }
 
-  const emitImpact = (x, y) => {
-    for (let i = 0; i < DEBRIS_COUNT; i++) {
+  const emitImpact = (x, y, debrisCount, flameCount) => {
+    for (let i = 0; i < debrisCount; i++) {
       particlesRef.current.push(createDebris(x, y))
     }
-    for (let i = 0; i < FLAME_COUNT; i++) {
+    for (let i = 0; i < flameCount; i++) {
       particlesRef.current.push(createFlame(x, y))
     }
     if (frameRef.current === null) {

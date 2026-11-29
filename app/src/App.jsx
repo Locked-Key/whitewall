@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Gun from './components/Gun'
 import Hit from './components/Hit'
+import SettingsPanel from './components/SettingsPanel'
+import { DEFAULT_SETTINGS, FONT_OPTIONS } from './config'
 import { useImpactParticles } from './hooks/useImpactParticles'
 import { useScreenShake } from './hooks/useScreenShake'
 import { useTypingFire } from './hooks/useTypingFire'
 import './App.css'
 
-const CHAR_SPACING = 56
 const EDGE_MARGIN = 80
 const LINE_HEIGHT = 72
-const WALL_BOTTOM_RATIO = 0.7
+const WALL_BOTTOM_RATIO = 0.9
 
 function randomTarget() {
   const width = window.innerWidth
@@ -20,9 +21,21 @@ function randomTarget() {
   }
 }
 
-function nextLineY(y) {
-  const bottom = window.innerHeight * WALL_BOTTOM_RATIO
-  return y + LINE_HEIGHT > bottom ? EDGE_MARGIN : y + LINE_HEIGHT
+function nextPosition(pos, direction, spacing) {
+  const maxX = window.innerWidth - EDGE_MARGIN
+  const maxY = window.innerHeight * WALL_BOTTOM_RATIO
+
+  if (direction === 'down') {
+    const y = pos.y + spacing
+    if (y <= maxY) return { x: pos.x, y }
+    const x = pos.x + LINE_HEIGHT
+    return { x: x > maxX ? EDGE_MARGIN : x, y: EDGE_MARGIN }
+  }
+
+  const x = pos.x + spacing
+  if (x <= maxX) return { x, y: pos.y }
+  const y = pos.y + LINE_HEIGHT
+  return { x: EDGE_MARGIN, y: y > maxY ? EDGE_MARGIN : y }
 }
 
 function getGunAngle(target) {
@@ -37,6 +50,7 @@ export default function App() {
     y: window.innerHeight / 2,
   }))
   const [hits, setHits] = useState([])
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const targetRef = useRef(target)
   const runRef = useRef(null)
   const idRef = useRef(0)
@@ -57,25 +71,26 @@ export default function App() {
   const fire = (char) => {
     const pos = runRef.current ?? targetRef.current
     const id = idRef.current++
-    setHits((prev) => [...prev, { id, char, x: pos.x, y: pos.y }])
-    shake()
-    emitImpact(pos.x, pos.y)
+    const angle = settings.randomAngle
+      ? (Math.random() * 2 - 1) * settings.randomAngleRange
+      : settings.angle
+    setHits((prev) => [...prev, { id, char, x: pos.x, y: pos.y, angle }])
+    shake(settings.shakeIntensity)
+    emitImpact(pos.x, pos.y, settings.debrisCount, settings.flameCount)
 
-    const next = { x: pos.x + CHAR_SPACING, y: pos.y }
-    const maxX = window.innerWidth - EDGE_MARGIN
-    runRef.current =
-      next.x > maxX ? { x: EDGE_MARGIN, y: nextLineY(pos.y) } : next
+    runRef.current = nextPosition(pos, settings.direction, settings.charSpacing)
   }
 
   const { inputRef, handleInput, handleCompositionEnd } = useTypingFire(fire)
   const [draft, setDraft] = useState('')
   const [isFocused, setIsFocused] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   useEffect(() => {
     const handleMouseMove = (e) => {
       targetRef.current = { x: e.clientX, y: e.clientY }
       runRef.current = null
-      if (document.activeElement !== inputRef.current) {
+      if (!settingsOpen && document.activeElement !== inputRef.current) {
         inputRef.current?.focus()
       }
       if (frameRef.current === null) {
@@ -85,9 +100,15 @@ export default function App() {
         })
       }
     }
-    const focusInput = () => inputRef.current?.focus()
+    const focusInput = () => {
+      if (!settingsOpen) inputRef.current?.focus()
+    }
 
-    focusInput()
+    if (settingsOpen) {
+      inputRef.current?.blur()
+    } else {
+      focusInput()
+    }
     window.addEventListener('mousemove', handleMouseMove)
     window.addEventListener('pointerdown', focusInput)
     window.addEventListener('focus', focusInput)
@@ -96,8 +117,22 @@ export default function App() {
       window.removeEventListener('pointerdown', focusInput)
       window.removeEventListener('focus', focusInput)
       cancelAnimationFrame(frameRef.current)
+      frameRef.current = null
     }
-  }, [inputRef])
+  }, [inputRef, settingsOpen])
+
+  useEffect(() => {
+    if (!settingsOpen) return
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') setSettingsOpen(false)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [settingsOpen])
+
+  const updateSetting = useCallback((key, value) => {
+    setSettings((prev) => ({ ...prev, [key]: value }))
+  }, [])
 
   const onInput = (e) => {
     setDraft(e.target.value)
@@ -116,6 +151,8 @@ export default function App() {
     }
   }
 
+  const fontFamily = FONT_OPTIONS.find((f) => f.value === settings.font)?.family
+
   return (
     <main className="wall" ref={wallRef}>
       {hits.map((hit) => (
@@ -125,6 +162,10 @@ export default function App() {
           char={hit.char}
           x={hit.x}
           y={hit.y}
+          angle={hit.angle}
+          fontFamily={fontFamily}
+          holdMs={settings.holdMs}
+          fadeMs={settings.fadeMs}
           onDone={removeHit}
         />
       ))}
@@ -135,13 +176,35 @@ export default function App() {
 
       <Gun angle={getGunAngle(target)} />
 
-      <div className="debug-panel">
-        <div>입력: {draft || '(없음)'}</div>
-        <div>입력창 포커스: {isFocused ? '예' : '아니오'}</div>
-        <div>
-          목표: {Math.round(target.x)}, {Math.round(target.y)}
+      {settings.showDebug && (
+        <div className="debug-panel">
+          <div>입력: {draft || '(없음)'}</div>
+          <div>입력창 포커스: {isFocused ? '예' : '아니오'}</div>
+          <div>
+            목표: {Math.round(target.x)}, {Math.round(target.y)}
+          </div>
         </div>
-      </div>
+      )}
+
+      <button
+        type="button"
+        className="settings-button"
+        onClick={() => setSettingsOpen(true)}
+        aria-label="설정 열기"
+      >
+        <svg viewBox="-12 -12 24 24" aria-hidden="true">
+          <circle r="8" className="gear-teeth" />
+          <circle r="4" className="gear-hole" />
+        </svg>
+      </button>
+
+      {settingsOpen && (
+        <SettingsPanel
+          settings={settings}
+          onChange={updateSetting}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
 
       <input
         ref={inputRef}

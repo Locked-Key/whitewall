@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { BULLET_FADE_MS, BULLET_HOLD_MS } from '../config'
 
 const CRACK_COUNT = 7
 
@@ -16,7 +15,7 @@ function createCracks() {
   })
 }
 
-export default function Impact({ x, y }) {
+export default function Impact({ x, y, holdMs, fadeMs }) {
   const [cracks] = useState(createCracks)
 
   return (
@@ -26,8 +25,8 @@ export default function Impact({ x, y }) {
       style={{
         left: x,
         top: y,
-        '--hold': `${BULLET_HOLD_MS}ms`,
-        '--fade': `${BULLET_FADE_MS}ms`,
+        '--hold': `${holdMs}ms`,
+        '--fade': `${fadeMs}ms`,
       }}
     >
       {cracks.map((d, i) => (
