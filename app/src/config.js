@@ -5,6 +5,7 @@ export const DEFAULT_SETTINGS = {
   angle: 0,
   randomAngle: false,
   randomAngleRange: 30,
+  impactSize: 120,
   holdMs: 3000,
   fadeMs: 1500,
   shakeIntensity: 4,

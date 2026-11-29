@@ -3,6 +3,7 @@
   inset: 0;
   background: #fff;
   overflow: hidden;
+  cursor: none;
 }
 
 .hit {
@@ -10,7 +11,11 @@
   transform: translate(-50%, -50%);
   font-size: 48px;
   font-weight: 700;
-  color: #111;
+  color: #7a7a7a;
+  text-shadow:
+    0 -2px 2px rgba(0, 0, 0, 0.75),
+    0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 2px 1px rgba(255, 255, 255, 0.9);
   line-height: 1;
   user-select: none;
   animation: impact-fade var(--fade) ease-in var(--hold) forwards;
@@ -18,23 +23,11 @@
 
 .impact {
   position: absolute;
-  width: 240px;
-  height: 240px;
-  transform: translate(-50%, -50%);
+  height: auto;
+  mix-blend-mode: multiply;
   pointer-events: none;
+  user-select: none;
   animation: impact-fade var(--fade) ease-in var(--hold) forwards;
-}
-
-.impact path {
-  fill: none;
-  stroke: #222;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.impact circle {
-  fill: #444;
 }
 
 @keyframes impact-fade {
@@ -53,11 +46,46 @@
 
 .target-box {
   position: absolute;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   transform: translate(-50%, -50%);
-  border: 2px solid #e00;
+  border: 1.5px solid rgb(0, 0, 0);
+  border-radius: 50%;
   pointer-events: none;
+}
+
+.target-box::before,
+.target-box::after {
+  content: '';
+  position: absolute;
+}
+
+.target-box::before {
+  left: 50%;
+  top: -8px;
+  bottom: -8px;
+  width: 1.5px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    to bottom,
+    rgb(0, 0, 0) 0 8px,
+    transparent 8px calc(100% - 8px),
+    rgb(0, 0, 0) calc(100% - 8px) 100%
+  );
+}
+
+.target-box::after {
+  top: 50%;
+  left: -8px;
+  right: -8px;
+  height: 1.5px;
+  transform: translateY(-50%);
+  background: linear-gradient(
+    to right,
+    rgb(0, 0, 0) 0 8px,
+    transparent 8px calc(100% - 8px),
+    rgb(0, 0, 0) calc(100% - 8px) 100%
+  );
 }
 
 .settings-button {
@@ -99,6 +127,7 @@
   position: fixed;
   inset: 0;
   z-index: 10;
+  cursor: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -183,35 +212,103 @@
   pointer-events: none;
 }
 
-.gun {
+.gun-scene {
+  position: fixed;
+  inset: 0;
+  perspective: 600px;
+  perspective-origin: 50% 50%;
+  pointer-events: none;
+}
+
+.gun-rig {
   position: absolute;
   left: 50%;
-  bottom: 0;
-  width: 40px;
-  height: 140px;
-  margin-left: -20px;
-  transform-origin: 50% 100%;
+  top: 100%;
+  width: 0;
+  height: 0;
+  transform-origin: 0 -100px 10px;
+  transform-style: preserve-3d;
+  transition: transform 60ms linear;
 }
 
-.gun-barrel {
-  position: absolute;
-  left: 13px;
-  top: 0;
-  width: 14px;
-  height: 100px;
-  background: #222;
-  border-radius: 3px 3px 0 0;
-}
-
-.gun-body {
+.gun-kick {
   position: absolute;
   left: 0;
-  top: 100px;
-  width: 40px;
-  height: 40px;
-  background: #333;
-  border-radius: 6px;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform-origin: 0 -100px 25px;
+  animation: gun-recoil 180ms ease-out;
 }
+
+.gun-kick.idle {
+  animation: none;
+}
+
+.muzzle-flash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50px;
+  height: 50px;
+  margin-left: -25px;
+  margin-top: -25px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff 0%,
+    #ffd23f 30%,
+    #ff8c00 60%,
+    transparent 70%
+  );
+  transform: translate3d(0, -100px, -118px);
+  animation: muzzle-flash 90ms ease-out forwards;
+}
+
+.gun-kick.idle .muzzle-flash {
+  display: none;
+}
+
+@keyframes gun-recoil {
+  0% {
+    transform: rotateX(0deg) translateZ(0);
+  }
+  30% {
+    transform: rotateX(-8deg) translateZ(18px);
+  }
+  100% {
+    transform: rotateX(0deg) translateZ(0);
+  }
+}
+
+@keyframes muzzle-flash {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -100px, -118px) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -100px, -118px) scale(1.5);
+  }
+}
+
+.box3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.box3d-face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  backface-visibility: hidden;
+}
+
 
 .typing-input {
   position: fixed;

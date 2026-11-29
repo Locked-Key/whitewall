@@ -1,10 +1,27 @@
 import { memo } from 'react'
 import Impact from './Impact'
 
-function Hit({ id, char, x, y, angle, fontFamily, holdMs, fadeMs, onDone }) {
+function Hit({
+  id,
+  char,
+  x,
+  y,
+  angle,
+  fontFamily,
+  impactSize,
+  holdMs,
+  fadeMs,
+  onDone,
+}) {
   return (
     <>
-      <Impact x={x} y={y} holdMs={holdMs} fadeMs={fadeMs} />
+      <Impact
+        x={x}
+        y={y}
+        size={impactSize}
+        holdMs={holdMs}
+        fadeMs={fadeMs}
+      />
       <span
         className="hit"
         style={{

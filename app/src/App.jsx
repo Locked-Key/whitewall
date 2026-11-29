@@ -38,10 +38,21 @@ function nextPosition(pos, direction, spacing) {
   return { x: EDGE_MARGIN, y: y > maxY ? EDGE_MARGIN : y }
 }
 
-function getGunAngle(target) {
-  const pivotX = window.innerWidth / 2
-  const pivotY = window.innerHeight
-  return (Math.atan2(target.x - pivotX, pivotY - target.y) * 180) / Math.PI
+const PERSPECTIVE = 600
+const WALL_DEPTH = 12000
+const GUN_PIVOT = { y: -100, z: 25 }
+
+function getGunAim(target) {
+  const projection = (PERSPECTIVE + WALL_DEPTH) / PERSPECTIVE
+  const centerX = window.innerWidth / 2
+  const centerY = window.innerHeight / 2
+  const dx = (target.x - centerX) * projection
+  const dy = (target.y - centerY) * projection - centerY - GUN_PIVOT.y
+  const dz = -WALL_DEPTH - GUN_PIVOT.z
+  return {
+    yaw: (Math.atan2(dx, Math.hypot(dy, dz)) * 180) / Math.PI,
+    pitch: (Math.atan2(dy, -dz) * 180) / Math.PI,
+  }
 }
 
 export default function App() {
@@ -51,6 +62,7 @@ export default function App() {
   }))
   const [hits, setHits] = useState([])
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [shotCount, setShotCount] = useState(0)
   const targetRef = useRef(target)
   const runRef = useRef(null)
   const idRef = useRef(0)
@@ -76,9 +88,11 @@ export default function App() {
       : settings.angle
     setHits((prev) => [...prev, { id, char, x: pos.x, y: pos.y, angle }])
     shake(settings.shakeIntensity)
+    setShotCount((prev) => prev + 1)
     emitImpact(pos.x, pos.y, settings.debrisCount, settings.flameCount)
 
     runRef.current = nextPosition(pos, settings.direction, settings.charSpacing)
+    setTarget(runRef.current)
   }
 
   const { inputRef, handleInput, handleCompositionEnd } = useTypingFire(fire)
@@ -164,6 +178,7 @@ export default function App() {
           y={hit.y}
           angle={hit.angle}
           fontFamily={fontFamily}
+          impactSize={settings.impactSize}
           holdMs={settings.holdMs}
           fadeMs={settings.fadeMs}
           onDone={removeHit}
@@ -174,7 +189,7 @@ export default function App() {
 
       <div className="target-box" style={{ left: target.x, top: target.y }} />
 
-      <Gun angle={getGunAngle(target)} />
+      <Gun {...getGunAim(target)} shot={shotCount} />
 
       {settings.showDebug && (
         <div className="debug-panel">

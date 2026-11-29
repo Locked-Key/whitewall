@@ -1,38 +1,27 @@
 import { useState } from 'react'
 
-const CRACK_COUNT = 7
+const BULLET_HOLE_SRC = '/bullet-hole.png'
 
-function createCracks() {
-  return Array.from({ length: CRACK_COUNT }, (_, i) => {
-    const angle = ((Math.PI * 2) / CRACK_COUNT) * i + (Math.random() - 0.5) * 0.6
-    const length = 40 + Math.random() * 50
-    const bend = (Math.random() - 0.5) * 14
-    const cos = Math.cos(angle)
-    const sin = Math.sin(angle)
-    const mid = [cos * length * 0.5 - sin * bend, sin * length * 0.5 + cos * bend]
-    const end = [cos * length, sin * length]
-    return `M0 0 L${mid[0]} ${mid[1]} L${end[0]} ${end[1]}`
-  })
-}
-
-export default function Impact({ x, y, holdMs, fadeMs }) {
-  const [cracks] = useState(createCracks)
+export default function Impact({ x, y, size, holdMs, fadeMs }) {
+  const [look] = useState(() => ({
+    rotation: Math.random() * 360,
+    flip: Math.random() < 0.5 ? -1 : 1,
+  }))
 
   return (
-    <svg
+    <img
       className="impact"
-      viewBox="-120 -120 240 240"
+      src={BULLET_HOLE_SRC}
+      alt=""
+      draggable="false"
       style={{
         left: x,
         top: y,
+        width: size,
+        transform: `translate(-50%, -50%) rotate(${look.rotation}deg) scaleX(${look.flip})`,
         '--hold': `${holdMs}ms`,
         '--fade': `${fadeMs}ms`,
       }}
-    >
-      {cracks.map((d, i) => (
-        <path key={i} d={d} />
-      ))}
-      <circle r="9" />
-    </svg>
+    />
   )
 }

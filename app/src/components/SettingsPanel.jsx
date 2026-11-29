@@ -117,6 +117,15 @@ export default function SettingsPanel({ settings, onChange, onClose }) {
           onChange={set('angle')}
         />
         <SliderRow
+          label="탄흔 크기"
+          value={settings.impactSize}
+          min={40}
+          max={300}
+          step={5}
+          format={(v) => `${v}px`}
+          onChange={set('impactSize')}
+        />
+        <SliderRow
           label="잔상 유지 시간"
           value={settings.holdMs}
           min={0}
