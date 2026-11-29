@@ -67,6 +67,8 @@ export default function App() {
   const runRef = useRef(null)
   const idRef = useRef(0)
   const frameRef = useRef(null)
+  const pasteQueueRef = useRef([])
+  const pasteTimerRef = useRef(null)
   const { elementRef: wallRef, shake } = useScreenShake()
   const { canvasRef: effectRef, emitImpact } = useImpactParticles()
 
@@ -95,7 +97,25 @@ export default function App() {
     setTarget(runRef.current)
   }
 
-  const { inputRef, handleInput, handleCompositionEnd } = useTypingFire(fire)
+  const pumpPaste = () => {
+    const char = pasteQueueRef.current.shift()
+    if (char === undefined) {
+      pasteTimerRef.current = null
+      return
+    }
+    fire(char)
+    pasteTimerRef.current = setTimeout(pumpPaste, settings.pasteIntervalMs)
+  }
+
+  const startPaste = (text) => {
+    pasteQueueRef.current.push(...Array.from(text.replace(/[\r\n]/g, '')))
+    if (pasteTimerRef.current === null) pumpPaste()
+  }
+
+  const { inputRef, handleInput, handleCompositionEnd } = useTypingFire(
+    fire,
+    startPaste,
+  )
   const [draft, setDraft] = useState('')
   const [isFocused, setIsFocused] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -143,6 +163,8 @@ export default function App() {
     window.addEventListener('keydown', handleEscape)
     return () => window.removeEventListener('keydown', handleEscape)
   }, [settingsOpen])
+
+  useEffect(() => () => clearTimeout(pasteTimerRef.current), [])
 
   const updateSetting = useCallback((key, value) => {
     setSettings((prev) => ({ ...prev, [key]: value }))
@@ -207,10 +229,7 @@ export default function App() {
         onClick={() => setSettingsOpen(true)}
         aria-label="설정 열기"
       >
-        <svg viewBox="-12 -12 24 24" aria-hidden="true">
-          <circle r="8" className="gear-teeth" />
-          <circle r="4" className="gear-hole" />
-        </svg>
+        <img src="/settings-icon.png" alt="" draggable="false" />
       </button>
 
       {settingsOpen && (

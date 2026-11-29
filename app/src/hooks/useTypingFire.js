@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 
-export function useTypingFire(onFire) {
+export function useTypingFire(onFire, onPaste) {
   const inputRef = useRef(null)
   const firedRef = useRef(0)
 
@@ -17,6 +17,14 @@ export function useTypingFire(onFire) {
 
     if (firedRef.current > value.length) {
       firedRef.current = value.length
+    }
+
+    if (e.nativeEvent.inputType === 'insertFromPaste') {
+      const pasted = value.slice(firedRef.current)
+      e.target.value = ''
+      firedRef.current = 0
+      onPaste(pasted)
+      return
     }
 
     fireUpTo(value, composing ? value.length - 1 : value.length)

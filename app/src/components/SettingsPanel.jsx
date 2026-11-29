@@ -126,6 +126,15 @@ export default function SettingsPanel({ settings, onChange, onClose }) {
           onChange={set('impactSize')}
         />
         <SliderRow
+          label="붙여넣기 발사 간격"
+          value={settings.pasteIntervalMs}
+          min={10}
+          max={300}
+          step={10}
+          format={(v) => `${v}ms`}
+          onChange={set('pasteIntervalMs')}
+        />
+        <SliderRow
           label="잔상 유지 시간"
           value={settings.holdMs}
           min={0}
