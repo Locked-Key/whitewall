@@ -15,6 +15,29 @@
   user-select: none;
 }
 
+.target-box {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #e00;
+  pointer-events: none;
+}
+
+.debug-panel {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  padding: 8px 10px;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
 .gun {
   position: absolute;
   left: 50%;

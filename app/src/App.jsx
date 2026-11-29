@@ -45,18 +45,36 @@ export default function App() {
   }
 
   const { inputRef, handleInput, handleCompositionEnd } = useTypingFire(fire)
+  const [draft, setDraft] = useState('')
+  const [isFocused, setIsFocused] = useState(false)
 
   useEffect(() => {
-    const handleMouseMove = (e) => moveTarget({ x: e.clientX, y: e.clientY })
+    const handleMouseMove = (e) => {
+      moveTarget({ x: e.clientX, y: e.clientY })
+      inputRef.current?.focus()
+    }
     const focusInput = () => inputRef.current?.focus()
 
+    focusInput()
     window.addEventListener('mousemove', handleMouseMove)
     window.addEventListener('pointerdown', focusInput)
+    window.addEventListener('focus', focusInput)
     return () => {
       window.removeEventListener('mousemove', handleMouseMove)
       window.removeEventListener('pointerdown', focusInput)
+      window.removeEventListener('focus', focusInput)
     }
   }, [inputRef])
+
+  const onInput = (e) => {
+    setDraft(e.target.value)
+    handleInput(e)
+  }
+
+  const onCompositionEnd = (e) => {
+    setDraft(e.target.value)
+    handleCompositionEnd(e)
+  }
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
@@ -73,15 +91,26 @@ export default function App() {
         </span>
       ))}
 
+      <div className="target-box" style={{ left: target.x, top: target.y }} />
+
       <Gun angle={getGunAngle(target)} />
+
+      <div className="debug-panel">
+        <div>입력: {draft || '(없음)'}</div>
+        <div>입력창 포커스: {isFocused ? '예' : '아니오'}</div>
+        <div>
+          목표: {Math.round(target.x)}, {Math.round(target.y)}
+        </div>
+      </div>
 
       <input
         ref={inputRef}
         className="typing-input"
-        autoFocus
-        onInput={handleInput}
-        onCompositionEnd={handleCompositionEnd}
+        onInput={onInput}
+        onCompositionEnd={onCompositionEnd}
         onKeyDown={handleKeyDown}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
         aria-label="입력"
       />
     </main>
