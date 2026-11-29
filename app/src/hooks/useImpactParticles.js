@@ -12,6 +12,8 @@ import {
   FLAME_RISE,
 } from '../config'
 
+// 파편(debris)과 불꽃(flame)을 하나의 캔버스에 그리는 파티클 시스템.
+// 파티클이 없으면 requestAnimationFrame 루프를 멈춰서 불필요한 연산을 막는다.
 const DEBRIS_COLORS = ['#1a1a1a', '#4a4a4a', '#8a8a8a', '#c8c8c8']
 
 function randomSpeed(min, max) {

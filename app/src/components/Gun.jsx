@@ -1,5 +1,8 @@
 import Box3D from './Box3D'
 
+// 권총 3D 장면.
+// gun-rig는 노리쇠(App.css의 transform-origin)를 중심으로 yaw/pitch만큼 회전한다.
+// shot이 바뀌면 gun-kick 래퍼를 새로 만들어 반동과 총구 불꽃 애니메이션을 다시 시작한다.
 export default function Gun({ yaw, pitch, shot }) {
   return (
     <div className="gun-scene" aria-hidden="true">

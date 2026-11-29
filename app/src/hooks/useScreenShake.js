@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { SHAKE_DURATION_MS } from '../config'
 
+// 벽 요소의 transform을 직접 바꿔 화면을 흔든다.
+// React 상태를 쓰지 않아서 흔들림 프레임마다 다시 그리지 않는다.
 export function useScreenShake() {
   const elementRef = useRef(null)
   const frameRef = useRef(null)

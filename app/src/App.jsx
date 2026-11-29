@@ -8,10 +8,12 @@ import { useScreenShake } from './hooks/useScreenShake'
 import { useTypingFire } from './hooks/useTypingFire'
 import './App.css'
 
+// 벽 가장자리 여백(px), 줄 간격(px), 글자를 쓸 수 있는 세로 한계(화면 높이 비율)
 const EDGE_MARGIN = 80
 const LINE_HEIGHT = 72
 const WALL_BOTTOM_RATIO = 0.9
 
+// 엔터를 눌렀을 때 쓰는 랜덤 목표 좌표 (여백 안쪽)
 function randomTarget() {
   const width = window.innerWidth
   const bottom = window.innerHeight * WALL_BOTTOM_RATIO
@@ -21,6 +23,8 @@ function randomTarget() {
   }
 }
 
+// 글자가 발사된 뒤 다음 글자 위치를 계산한다.
+// 한 방향으로 이어 쓰다가 벽 끝에 닿으면 다음 줄(또는 다음 세로줄)의 시작 지점으로 넘어간다.
 function nextPosition(pos, direction, spacing) {
   const maxX = window.innerWidth - EDGE_MARGIN
   const maxY = window.innerHeight * WALL_BOTTOM_RATIO
@@ -38,10 +42,16 @@ function nextPosition(pos, direction, spacing) {
   return { x: EDGE_MARGIN, y: y > maxY ? EDGE_MARGIN : y }
 }
 
+// 총 조준 계산 상수.
+// PERSPECTIVE는 Gun 장면의 CSS perspective(App.css .gun-scene)와 같아야 한다.
+// WALL_DEPTH는 맞은편 벽까지의 가상 거리, GUN_PIVOT은 총의 회전 중심(노리쇠) 위치다.
 const PERSPECTIVE = 600
 const WALL_DEPTH = 12000
 const GUN_PIVOT = { y: -100, z: 25 }
 
+// 화면 좌표(목표)를 바라보는 총의 yaw(좌우), pitch(상하) 각도를 구한다.
+// 1) 목표 좌표를 벽 위의 3D 점으로 옮긴 뒤 2) 노리쇠에서 그 점까지의 방향 벡터를 만들고
+// 3) 그 벡터에서 각도를 역산한다. 결과는 Gun에서 rotateX(pitch) rotateY(-yaw)로 적용된다.
 function getGunAim(target) {
   const projection = (PERSPECTIVE + WALL_DEPTH) / PERSPECTIVE
   const centerX = window.innerWidth / 2
@@ -63,10 +73,14 @@ export default function App() {
   const [hits, setHits] = useState([])
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [shotCount, setShotCount] = useState(0)
+  // targetRef: 마우스/엔터로 정한 기준 좌표
+  // runRef: 기준 좌표에서 이어 쓰는 현재 위치 (null이면 기준 좌표에서 시작)
+  // frameRef: 마우스 이동 상태 업데이트를 프레임당 한 번으로 묶는 rAF 아이디
   const targetRef = useRef(target)
   const runRef = useRef(null)
   const idRef = useRef(0)
   const frameRef = useRef(null)
+  // 붙여넣기 글자 큐와 그 글자를 순서대로 발사하는 타이머
   const pasteQueueRef = useRef([])
   const pasteTimerRef = useRef(null)
   const { elementRef: wallRef, shake } = useScreenShake()
@@ -76,12 +90,15 @@ export default function App() {
     setHits((prev) => prev.filter((hit) => hit.id !== id))
   }, [])
 
+  // 기준 좌표를 바꾸면 이어 쓰기 상태(runRef)를 초기화한다.
   const moveTarget = (pos) => {
     targetRef.current = pos
     runRef.current = null
     setTarget(pos)
   }
 
+  // 글자 하나를 현재 위치에 발사한다. 발사 효과(흔들림, 파편, 불꽃, 반동)를 함께 실행하고
+  // 다음 위치를 미리 계산해 둔다. 총과 목표 박스는 다음 위치를 향하도록 setTarget한다.
   const fire = (char) => {
     const pos = runRef.current ?? targetRef.current
     const id = idRef.current++
@@ -97,6 +114,7 @@ export default function App() {
     setTarget(runRef.current)
   }
 
+  // 붙여넣기 글자를 설정한 간격마다 하나씩 발사한다. 큐가 빌 때까지 타이머를 이어 간다.
   const pumpPaste = () => {
     const char = pasteQueueRef.current.shift()
     if (char === undefined) {
@@ -138,6 +156,7 @@ export default function App() {
       if (!settingsOpen) inputRef.current?.focus()
     }
 
+    // 키 입력은 숨겨진 입력창으로 받는다. 설정 패널이 열려 있으면 입력창을 blur하여 글자가 발사되지 않게 한다.
     if (settingsOpen) {
       inputRef.current?.blur()
     } else {
