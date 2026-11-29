@@ -1,18 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Gun from './components/Gun'
+import Hit from './components/Hit'
+import { useImpactParticles } from './hooks/useImpactParticles'
+import { useScreenShake } from './hooks/useScreenShake'
 import { useTypingFire } from './hooks/useTypingFire'
 import './App.css'
 
 const CHAR_SPACING = 56
 const EDGE_MARGIN = 80
+const LINE_HEIGHT = 72
+const WALL_BOTTOM_RATIO = 0.7
 
 function randomTarget() {
   const width = window.innerWidth
-  const height = window.innerHeight
+  const bottom = window.innerHeight * WALL_BOTTOM_RATIO
   return {
     x: EDGE_MARGIN + Math.random() * (width - EDGE_MARGIN * 2),
-    y: EDGE_MARGIN + Math.random() * (height * 0.7 - EDGE_MARGIN),
+    y: EDGE_MARGIN + Math.random() * (bottom - EDGE_MARGIN),
   }
+}
+
+function nextLineY(y) {
+  const bottom = window.innerHeight * WALL_BOTTOM_RATIO
+  return y + LINE_HEIGHT > bottom ? EDGE_MARGIN : y + LINE_HEIGHT
 }
 
 function getGunAngle(target) {
@@ -30,6 +40,13 @@ export default function App() {
   const targetRef = useRef(target)
   const runRef = useRef(null)
   const idRef = useRef(0)
+  const frameRef = useRef(null)
+  const { elementRef: wallRef, shake } = useScreenShake()
+  const { canvasRef: effectRef, emitImpact } = useImpactParticles()
+
+  const removeHit = useCallback((id) => {
+    setHits((prev) => prev.filter((hit) => hit.id !== id))
+  }, [])
 
   const moveTarget = (pos) => {
     targetRef.current = pos
@@ -41,7 +58,13 @@ export default function App() {
     const pos = runRef.current ?? targetRef.current
     const id = idRef.current++
     setHits((prev) => [...prev, { id, char, x: pos.x, y: pos.y }])
-    runRef.current = { x: pos.x + CHAR_SPACING, y: pos.y }
+    shake()
+    emitImpact(pos.x, pos.y)
+
+    const next = { x: pos.x + CHAR_SPACING, y: pos.y }
+    const maxX = window.innerWidth - EDGE_MARGIN
+    runRef.current =
+      next.x > maxX ? { x: EDGE_MARGIN, y: nextLineY(pos.y) } : next
   }
 
   const { inputRef, handleInput, handleCompositionEnd } = useTypingFire(fire)
@@ -50,8 +73,17 @@ export default function App() {
 
   useEffect(() => {
     const handleMouseMove = (e) => {
-      moveTarget({ x: e.clientX, y: e.clientY })
-      inputRef.current?.focus()
+      targetRef.current = { x: e.clientX, y: e.clientY }
+      runRef.current = null
+      if (document.activeElement !== inputRef.current) {
+        inputRef.current?.focus()
+      }
+      if (frameRef.current === null) {
+        frameRef.current = requestAnimationFrame(() => {
+          frameRef.current = null
+          setTarget(targetRef.current)
+        })
+      }
     }
     const focusInput = () => inputRef.current?.focus()
 
@@ -63,6 +95,7 @@ export default function App() {
       window.removeEventListener('mousemove', handleMouseMove)
       window.removeEventListener('pointerdown', focusInput)
       window.removeEventListener('focus', focusInput)
+      cancelAnimationFrame(frameRef.current)
     }
   }, [inputRef])
 
@@ -84,12 +117,19 @@ export default function App() {
   }
 
   return (
-    <main className="wall">
+    <main className="wall" ref={wallRef}>
       {hits.map((hit) => (
-        <span key={hit.id} className="hit" style={{ left: hit.x, top: hit.y }}>
-          {hit.char}
-        </span>
+        <Hit
+          key={hit.id}
+          id={hit.id}
+          char={hit.char}
+          x={hit.x}
+          y={hit.y}
+          onDone={removeHit}
+        />
       ))}
+
+      <canvas ref={effectRef} className="effect-canvas" />
 
       <div className="target-box" style={{ left: target.x, top: target.y }} />
 

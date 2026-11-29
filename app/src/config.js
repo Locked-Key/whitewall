@@ -1,0 +1,16 @@
+export const BULLET_HOLD_MS = 3000
+export const BULLET_FADE_MS = 1500
+export const SHAKE_DURATION_MS = 180
+export const SHAKE_INTENSITY = 4
+export const DEBRIS_COUNT = 12
+export const DEBRIS_MIN_SPEED = 3
+export const DEBRIS_MAX_SPEED = 9
+export const DEBRIS_GRAVITY = 0.35
+export const DEBRIS_LIFE_MS = 900
+export const FLAME_COUNT = 10
+export const FLAME_MIN_SPEED = 1
+export const FLAME_MAX_SPEED = 4
+export const FLAME_MIN_RADIUS = 8
+export const FLAME_MAX_RADIUS = 18
+export const FLAME_RISE = 0.08
+export const FLAME_LIFE_MS = 450
