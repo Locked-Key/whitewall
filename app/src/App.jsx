@@ -248,7 +248,7 @@ export default function App() {
         onClick={() => setSettingsOpen(true)}
         aria-label="설정 열기"
       >
-        <img src="/settings-icon.png" alt="" draggable="false" />
+        <img src={`${import.meta.env.BASE_URL}settings-icon.png`} alt="" draggable="false" />
       </button>
 
       {settingsOpen && (
